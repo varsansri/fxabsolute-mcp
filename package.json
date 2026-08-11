@@ -1,0 +1,24 @@
+{
+  "name": "fxabsolute-mcp",
+  "version": "0.1.0",
+  "description": "Connect a coding agent to FXAbsolute's forex + index candle history over MCP.",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "smoke": "node test/smoke.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.30.0"
+  },
+  "type": "module",
+  "bin": {
+    "fxabsolute-mcp": "src/index.js"
+  },
+  "files": [
+    "src"
+  ],
+  "engines": {
+    "node": ">=18"
+  }
+}
