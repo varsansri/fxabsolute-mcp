@@ -1,0 +1,20 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-09-29/server.schema.json",
+  "name": "io.github.varsansri/fxabsolute",
+  "description": "Query 5 years of 1-minute forex, index and crypto candle history, and connect to a trader's live backtesting chart.",
+  "repository": {
+    "url": "https://github.com/varsansri/fxabsolute-mcp",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "websiteUrl": "https://www.fxabsolute.com/connect-your-agent",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "github:varsansri/fxabsolute-mcp",
+      "version": "0.1.0",
+      "transport": { "type": "stdio" }
+    }
+  ]
+}

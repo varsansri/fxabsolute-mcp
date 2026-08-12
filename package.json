@@ -1,7 +1,7 @@
 {
   "name": "fxabsolute-mcp",
   "version": "0.1.0",
-  "description": "Connect a coding agent to FXAbsolute's forex + index candle history over MCP.",
+  "description": "Connect any coding agent to FXAbsolute's forex, index and crypto candle history \u2014 and to a trader's live chart \u2014 over MCP.",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
@@ -21,5 +21,20 @@
   ],
   "engines": {
     "node": ">=18"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/varsansri/fxabsolute-mcp.git"
+  },
+  "homepage": "https://www.fxabsolute.com/connect-your-agent",
+  "keywords": [
+    "mcp",
+    "modelcontextprotocol",
+    "forex",
+    "trading",
+    "backtesting",
+    "candles",
+    "market-data",
+    "claude"
+  ]
 }
