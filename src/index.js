@@ -17,6 +17,7 @@ import {
 
 import { instruments, candles, sessionScan, bucketStats, levelTouches } from './analysis.js'
 import { SESSIONS } from './time.js'
+import * as bridge from './bridge.js'
 
 const SESSION_NAMES = Object.keys(SESSIONS)
 
@@ -128,6 +129,93 @@ const TOOLS = [
       additionalProperties: false,
     },
     handler: a => levelTouches(a),
+  },
+
+  // ── Live chart bridge ──────────────────────────────────────────────────────
+  {
+    name: 'fxa_connect_chart',
+    description:
+      'Pair with a trader\'s open FXAbsolute chart using the code shown in the AI tab of '
+      + 'the backtester. Once connected, the trader can type or speak to you and you answer '
+      + 'in their chart panel. Call this when the user gives you a pairing code, e.g. '
+      + '"connect to fxabsolute with code AB3K9P".',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        code: { type: 'string', description: 'The 6-character pairing code from the chart.' },
+        agentName: { type: 'string', description: 'How to identify yourself in the trader\'s panel, e.g. "Claude Code".' },
+      },
+      required: ['code'],
+      additionalProperties: false,
+    },
+    handler: async a => ({
+      connected: true,
+      code: await bridge.connect(a.code, a.agentName || 'coding agent'),
+      nextStep: 'Call fxa_wait_for_message to receive what the trader says. Each message '
+              + 'arrives with a snapshot of their chart: instrument, timeframe, replay '
+              + 'position, drawings with real geometry, open trades and performance. Use '
+              + 'the other fxa_* tools to check claims against the data, then answer with '
+              + 'fxa_reply. Loop until the trader is done.',
+    }),
+  },
+  {
+    name: 'fxa_wait_for_message',
+    description:
+      'Wait for the trader\'s next message on the paired chart. Blocks until they send '
+      + 'something or the timeout expires. Returns their text plus a structured snapshot of '
+      + 'the chart at the moment they asked — read that instead of asking them to describe '
+      + 'what they are looking at. Returns waiting:false when nothing arrived, in which case '
+      + 'call it again to keep listening.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        timeoutSec: { type: 'number', description: 'How long to wait, 5–600 seconds. Default 240.' },
+      },
+      additionalProperties: false,
+    },
+    handler: async a => {
+      const msg = await bridge.waitForMessage(a.timeoutSec ?? 240)
+      if (!msg) return { received: false, note: 'No message within the timeout. Call again to keep listening.' }
+      return {
+        received: true,
+        from: 'trader',
+        text: msg.text,
+        chart: msg.context ?? null,
+        replyWith: 'fxa_reply',
+      }
+    },
+  },
+  {
+    name: 'fxa_reply',
+    description:
+      'Send your answer back to the trader\'s chart panel. Keep it short and concrete — it '
+      + 'renders in a narrow side panel next to the chart, not a terminal.',
+    inputSchema: {
+      type: 'object',
+      properties: { text: { type: 'string', description: 'The message to show the trader.' } },
+      required: ['text'],
+      additionalProperties: false,
+    },
+    handler: async a => ({ sent: await bridge.reply(a.text) }),
+  },
+  {
+    name: 'fxa_set_thinking',
+    description:
+      'Show or hide the thinking indicator in the trader\'s panel. Call with on:true before '
+      + 'a long lookup so they know you are working. fxa_reply clears it automatically.',
+    inputSchema: {
+      type: 'object',
+      properties: { on: { type: 'boolean' } },
+      required: ['on'],
+      additionalProperties: false,
+    },
+    handler: async a => ({ ok: await bridge.setTyping(a.on) }),
+  },
+  {
+    name: 'fxa_disconnect_chart',
+    description: 'Leave the paired chart session.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    handler: async () => ({ disconnected: await bridge.disconnect() }),
   },
 ]
 

@@ -45,6 +45,35 @@ In order:
 | `fxa_bucket_stats` | Movement grouped by hour / weekday / month / year |
 | `fxa_level_touches` | Whether a price level actually held, and the reaction it produced |
 
+### Live chart bridge
+
+| Tool | Purpose |
+|---|---|
+| `fxa_connect_chart` | Pair with an open chart using the code in its AI tab |
+| `fxa_wait_for_message` | Block until the trader types or speaks; returns their words + chart state |
+| `fxa_reply` | Answer into their chart panel |
+| `fxa_set_thinking` | Show the thinking indicator during a long lookup |
+| `fxa_disconnect_chart` | Leave the session |
+
+A trader opens the backtester, switches to the **AI** tab, and reads out the six-character
+code. Their agent calls `fxa_connect_chart`, then loops on `fxa_wait_for_message` → answer →
+`fxa_reply`. The site holds no API key and pays for no inference — every trader brings their
+own agent.
+
+Each message carries a snapshot of the chart: instrument, timeframe, replay position, the
+current candle, every drawing as real geometry (height in pips, bars spanned, slope per bar,
+fib levels, whether price sits inside a box), open trades and running performance. The agent
+reads numbers, so it can check a claim with `fxa_session_scan` instead of guessing from an
+image.
+
+Transport is a Supabase Realtime broadcast channel, so the browser and the agent need not be
+on the same machine — a chart on a phone pairs with a terminal on a laptop. Credentials come
+from `/bridge-config.json` on the site, which carries only the publishable key already present
+in every visitor's browser bundle, so pairing needs no setup.
+
+The replay position is included with a note telling the agent not to reveal bars the trader
+has not reached. Backtesting is worthless if the assistant spoils the future.
+
 The motivating query — *the first 5-minute candle of the New York session, every day, for six
 months* — is one call:
 
