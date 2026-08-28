@@ -1,7 +1,7 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 
-const t = new StdioClientTransport({ command: 'node', args: ['src/index.js'], cwd: '/root/fxabsolute/mcp' })
+const t = new StdioClientTransport({ command: 'node', args: ['src/index.js'], cwd: process.cwd() })
 const c = new Client({ name: 'probe', version: '1' }, { capabilities: {} })
 await c.connect(t)
 

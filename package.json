@@ -1,6 +1,7 @@
 {
   "name": "fxabsolute-mcp",
   "version": "0.1.0",
+  "mcpName": "io.github.varsansri/fxabsolute",
   "description": "Connect any coding agent to FXAbsolute's forex, index and crypto candle history \u2014 and to a trader's live chart \u2014 over MCP.",
   "main": "src/index.js",
   "scripts": {

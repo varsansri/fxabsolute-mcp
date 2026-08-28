@@ -8,20 +8,35 @@ actually do" becomes a query instead of a guess.
 
 ## Setup
 
-From inside this repo, nothing to do — `.mcp.json` at the repo root already registers the
-server, so any agent started in `/root/fxabsolute` picks it up. Approve it once when prompted.
+Nothing to install and no API key. The server fetches what it needs and caches it.
 
-Anywhere else:
+**Claude Code**
 
 ```bash
-claude mcp add fxabsolute -- node /root/fxabsolute/mcp/src/index.js
+claude mcp add fxabsolute -- npx -y fxabsolute-mcp
 ```
 
-Verify with `claude mcp list`, or run the checks directly:
+**Cursor, Windsurf, Claude Desktop, or anything reading a config file**
+
+```json
+{
+  "mcpServers": {
+    "fxabsolute": { "command": "npx", "args": ["-y", "fxabsolute-mcp"] }
+  }
+}
+```
+
+Verify with `claude mcp list`, or just ask your agent *"what instruments does fxabsolute
+have?"* — it should answer with fifteen, and tell you volume is not available.
+
+**Working on the server itself**
 
 ```bash
-cd mcp && npm run smoke      # every tool against real data
+git clone https://github.com/varsansri/fxabsolute-mcp && cd fxabsolute-mcp
+npm install
+npm run smoke                # every tool against real data, ~30 checks
 node test/proto.mjs          # stdio protocol round-trip
+claude mcp add fxabsolute -- node "$PWD/src/index.js"
 ```
 
 ## Where the data comes from
