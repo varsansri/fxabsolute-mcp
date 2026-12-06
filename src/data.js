@@ -13,10 +13,16 @@
  * Source resolution, in order:
  *   1. FXA_DATA_DIR              — explicit local directory
  *   2. <pkg>/../public/data      — running from inside the repo
- *   3. FXA_ORIGIN/data/*.bin     — fetched once, cached under FXA_CACHE_DIR
+ *   3. FXA_ORIGIN/data/*.bin     — fetched into memory only
+ *
+ * Candle data is never written to the user's disk. FXAbsolute's terms allow it
+ * to be used inside FXAbsolute only (no downloading, storing or reusing it), so
+ * the server holds it in memory while the agent runs and keeps nothing after.
+ * Versions up to 0.1.0 saved files under ~/.cache/fxabsolute-mcp; the first
+ * network read removes those leftovers.
  */
 
-import { readFile, writeFile, mkdir, access } from 'node:fs/promises'
+import { readFile, access, readdir, unlink, rmdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import os from 'node:os'
@@ -24,7 +30,9 @@ import os from 'node:os'
 const HERE     = path.dirname(fileURLToPath(import.meta.url))
 const REPO_DATA = path.resolve(HERE, '../../public/data')
 const ORIGIN   = process.env.FXA_ORIGIN || 'https://www.fxabsolute.com'
-const CACHE_DIR = process.env.FXA_CACHE_DIR || path.join(os.homedir(), '.cache', 'fxabsolute-mcp')
+// Where versions up to 0.1.0 saved candle files. Only ever cleaned, never written.
+const OLD_CACHE_DIR = path.join(os.homedir(), '.cache', 'fxabsolute-mcp')
+const OLD_CACHE_FILE = /^([A-Z0-9]+_M1\.bin|manifest\.json)$/
 
 const pairCache = new Map()   // PAIR -> data
 const aggCache  = new Map()   // `${PAIR}:${minutes}` -> data
@@ -41,6 +49,23 @@ async function localDir() {
   return null
 }
 
+let oldCacheCleaned = false
+
+/** Delete candle files an older version of this server saved to disk. */
+async function removeOldDiskCache() {
+  if (oldCacheCleaned) return
+  oldCacheCleaned = true
+  try {
+    const names = await readdir(OLD_CACHE_DIR)
+    let left = names.length
+    for (const n of names) {
+      if (!OLD_CACHE_FILE.test(n)) continue
+      try { await unlink(path.join(OLD_CACHE_DIR, n)); left-- } catch {}
+    }
+    if (left === 0) await rmdir(OLD_CACHE_DIR)
+  } catch {}   // no old folder: nothing to do
+}
+
 async function readSource(filename) {
   const dir = await localDir()
   if (dir) {
@@ -48,17 +73,12 @@ async function readSource(filename) {
     if (await exists(p)) return readFile(p)
   }
 
-  // Fall back to the live site, caching so it is a one-time cost per pair.
-  const cached = path.join(CACHE_DIR, filename)
-  if (await exists(cached)) return readFile(cached)
-
+  // From the live site, into memory only. Nothing is written to disk.
+  await removeOldDiskCache()
   const url = `${ORIGIN}/data/${filename}`
   const res = await fetch(url)
   if (!res.ok) throw new Error(`Could not fetch ${url} — HTTP ${res.status}`)
-  const buf = Buffer.from(await res.arrayBuffer())
-  await mkdir(CACHE_DIR, { recursive: true })
-  await writeFile(cached, buf)
-  return buf
+  return Buffer.from(await res.arrayBuffer())
 }
 
 export async function getManifest() {

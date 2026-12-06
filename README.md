@@ -8,7 +8,7 @@ actually do" becomes a query instead of a guess.
 
 ## Setup
 
-Nothing to install and no API key. The server fetches what it needs and caches it.
+Nothing to install and no API key. The server fetches what it needs into memory and saves nothing to disk.
 
 **Claude Code**
 
@@ -45,10 +45,19 @@ In order:
 
 1. `FXA_DATA_DIR` — an explicit directory of `.bin` files
 2. `../public/data` — automatic when running inside the checkout
-3. `FXA_ORIGIN` (default `https://www.fxabsolute.com`) — fetched once per instrument and
-   cached under `~/.cache/fxabsolute-mcp`, so it works from any machine
+3. `FXA_ORIGIN` (default `https://www.fxabsolute.com`) — read into memory while the
+   server runs, so it works from any machine
 
-~38 MB per instrument, downloaded lazily and only once.
+~38 MB per instrument, read when first needed and held in memory only. Nothing is written
+to disk, and any files version 0.1.0 saved in `~/.cache/fxabsolute-mcp` are deleted on the
+first read.
+
+## Data use
+
+FXAbsolute's candle data is for use with FXAbsolute only. Do not download, store, copy,
+resell or reuse it in another product, dataset or model, whether by hand, by script or
+through an AI agent. This server is built to answer questions about the data, not to export
+it. Full terms: https://fxabsolute.com/terms
 
 ## Tools
 
